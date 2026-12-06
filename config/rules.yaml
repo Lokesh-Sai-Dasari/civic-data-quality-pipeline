@@ -1,0 +1,107 @@
+# Declarative data-quality rules for the NYC 311 service-request feed.
+#
+# severity: error -> the row is quarantined and NOT loaded into service_requests
+# severity: warn  -> the failure is counted in the quality report, row is still loaded
+#
+# Row rules are evaluated on the *normalized* row (after transform.py).
+
+row_rules:
+  - name: unique_key_not_null
+    type: not_null
+    column: unique_key
+    severity: error
+  - name: created_date_not_null
+    type: not_null
+    column: created_date
+    severity: error
+  - name: complaint_type_not_null
+    type: not_null
+    column: complaint_type
+    severity: error
+  - name: agency_not_null
+    type: not_null
+    column: agency
+    severity: error
+  - name: unique_key_unique_in_batch
+    type: unique
+    column: unique_key
+    severity: error
+  - name: created_date_not_in_future
+    type: not_future
+    column: created_date
+    tolerance_hours: 24
+    severity: error
+  - name: closed_after_created
+    type: column_order
+    lower: created_date
+    upper: closed_date
+    severity: error
+  - name: latitude_in_nyc
+    type: range
+    column: latitude
+    min: 40.45
+    max: 40.95
+    severity: error
+  - name: longitude_in_nyc
+    type: range
+    column: longitude
+    min: -74.30
+    max: -73.65
+    severity: error
+  - name: zip_is_5_digits
+    type: regex
+    column: incident_zip
+    pattern: '^\d{5}$'
+    severity: error
+  - name: borough_known
+    type: allowed_values
+    column: borough
+    values: [MANHATTAN, BROOKLYN, QUEENS, BRONX, STATEN ISLAND]
+    severity: warn
+  - name: agency_in_reference_table
+    type: reference
+    column: agency
+    ref_table: ref_agencies
+    ref_column: agency
+    severity: warn
+  - name: has_coordinates
+    type: not_null
+    column: latitude
+    severity: warn
+  - name: has_zip
+    type: not_null
+    column: incident_zip
+    severity: warn
+
+# Batch-level checks; results go into the quality report only.
+dataset_rules:
+  - name: freshness
+    type: freshness
+    column: created_date
+    max_age_hours: 72
+  - name: schema_drift
+    type: schema
+    min_rows: 200          # judge "missing columns" only on batches big enough to see them
+    # required: must appear in every batch (missing => drift)
+    required_columns: [unique_key, created_date, closed_date, agency, agency_name,
+      complaint_type, descriptor, location_type, incident_zip, incident_address,
+      city, borough, status, resolution_description, community_board,
+      open_data_channel_type, latitude, longitude]
+    # optional: known sparse columns; anything outside required+optional => drift
+    optional_columns: [descriptor_2, street_name, cross_street_1, cross_street_2,
+      intersection_street_1, intersection_street_2, address_type, landmark,
+      facility_type, due_date, resolution_action_updated_date, council_district,
+      bbl, x_coordinate_state_plane, y_coordinate_state_plane, park_facility_name,
+      park_borough, vehicle_type, taxi_company_borough, taxi_pick_up_location,
+      bridge_highway_name, bridge_highway_direction, road_ramp,
+      bridge_highway_segment, location, police_precinct]
+
+# Governance: column classification. "restricted" columns are stored but never
+# returned by the API. Every loaded row also carries lineage (run_id, ingested_at).
+governance:
+  owner: data-platform
+  source: NYC Open Data, 311 Service Requests (erm2-nwe9)
+  columns:
+    incident_address: restricted
+    latitude: internal
+    longitude: internal

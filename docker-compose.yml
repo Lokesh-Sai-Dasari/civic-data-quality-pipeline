@@ -1,0 +1,25 @@
+# Not run on the author's machine (Docker is not installed there).
+# `docker compose run --rm pipeline` loads data; `docker compose up api` serves it.
+services:
+  pipeline:
+    build: .
+    command: ["python", "-m", "pipeline", "-v", "run"]
+    volumes:
+      - civic-data:/data
+    restart: "no"
+
+  api:
+    build: .
+    command: ["python", "-m", "pipeline", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - civic-data:/data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  civic-data:
