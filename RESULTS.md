@@ -137,7 +137,7 @@ connection. The only warning was a Starlette deprecation notice about its test c
 
 ## Not verified
 
-* The `Dockerfile`, `docker-compose.yml` and `ci/github-actions.yml (copy to .github/workflows/ to enable)` were never executed,
+* The `Dockerfile`, `docker-compose.yml` and `ci/github-actions.yml` (copy it to `.github/workflows/` to enable it) were never executed,
   because Docker is not installed on this machine and the repository has not been pushed.
 * `scripts/run_pipeline.sh` was run under Git Bash on Windows. `flock` is not available there,
   so the overlap lock was skipped, and the script was not tested under Linux cron.

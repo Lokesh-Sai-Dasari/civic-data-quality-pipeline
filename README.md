@@ -112,7 +112,7 @@ of a batch is quarantined, which lets cron or CI alert on a bad feed.
 `api` service that share a volume, with the API mounting it read-only) are included.
 Docker is not installed on the machine where this was built, so **neither file has been
 built or run**. They are written to be correct, but they are untested. The same holds for
-the GitHub Actions workflow in `ci/github-actions.yml (copy to .github/workflows/ to enable)`.
+the GitHub Actions workflow in `ci/github-actions.yml` (copy it to `.github/workflows/` to enable it).
 
 ## Results
 
